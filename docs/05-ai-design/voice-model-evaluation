@@ -1,0 +1,204 @@
+# Voice Model Evaluation Plan
+
+## 1. Purpose
+
+This document defines how we will evaluate speech-to-text (STT), large language models (LLMs), and text-to-speech (TTS) components for the e-commerce voice support agent.
+
+The objective is to select models based on measured performance, reliability, licensing, resource consumption, and suitability for our application rather than popularity or benchmark claims alone.
+
+No specific model is considered final until it has been tested.
+
+## 2. Constraints and Requirements
+
+### Cost
+- Development and inference must be possible without paid APIs or subscriptions.
+- Prefer open-source or openly available models that can run locally.
+- Verify model-weight licences separately from software licences.
+- Avoid dependencies on paid cloud inference.
+
+### Hardware
+- Development machine has 8 GB RAM.
+- Graphics hardware is currently identified only as AMD Radeon.
+- CPU-first execution will be the initial assumption.
+- Models must be evaluated for memory consumption and inference speed.
+- Simultaneous model execution must not be assumed feasible.
+
+### Language
+- English is the initial supported language.
+- Architecture should allow additional languages in the future.
+
+### Product requirements
+- Accurate transcription of natural customer speech.
+- Reliable handling of order numbers, names, addresses, dates, and corrections.
+- Natural-sounding spoken responses.
+- Low response-start latency.
+- Support for interruptions and changing customer intent.
+- Reliable integration with the LangGraph agent.
+- Replaceable STT, LLM, and TTS components.
+
+## 3. Voice Architecture Approaches
+
+### Approach A: Modular Pipeline
+
+Speech-to-Text → Agent/LLM → Text-to-Speech
+
+Advantages:
+- Independent selection and replacement of components.
+- Easier debugging and evaluation.
+- Explicit control over tool execution and business workflows.
+- Easier integration with LangGraph.
+
+Trade-offs:
+- Multiple processing stages can increase latency.
+- Speech recognition errors can affect downstream reasoning.
+- Audio streaming and interruption handling require application-level coordination.
+
+### Approach B: Speech-to-Speech
+
+Audio input → Speech-to-speech model → Audio output
+
+Advantages:
+- Potentially more natural conversational interaction.
+- May reduce the need to coordinate separate speech models.
+- Potentially lower conversational latency.
+
+Trade-offs:
+- Tool execution and transactional control need careful integration.
+- Less independent control over individual speech components.
+- Local model availability and hardware requirements must be investigated.
+- Debugging and evaluating individual stages may be more difficult.
+
+### Initial Direction
+
+The modular pipeline is the leading candidate because the application requires controlled tool execution, explicit confirmation, and reliable business workflows.
+
+The speech-to-speech approach remains an alternative to evaluate before formally closing this decision.
+
+## 4. Initial Model Candidates
+
+These are candidates for experimentation, not final selections.
+
+### Speech-to-Text
+- whisper.cpp
+- Initial models: tiny.en and base.en
+
+### LLM
+- Quantised Qwen model variants.
+- llama.cpp as a possible local inference runtime.
+
+### Text-to-Speech
+- Pocket TTS
+- Kokoro
+
+Before adopting any candidate, verify:
+- Software licence.
+- Model-weight licence.
+- Commercial-use permissions where applicable.
+- Model download and storage requirements.
+- Actual hardware compatibility.
+
+## 5. Evaluation Criteria
+
+### STT Evaluation
+- Word and character recognition accuracy.
+- Accuracy for names, order numbers, dates, and addresses.
+- Performance with pauses and natural conversational speech.
+- Handling of corrections and incomplete sentences.
+- Processing time and memory consumption.
+
+### LLM Evaluation
+- Intent recognition accuracy.
+- Tool selection accuracy.
+- Tool argument correctness.
+- Handling of ambiguous order references.
+- Multi-intent handling.
+- Context retention across multiple turns.
+- Appropriate clarification behaviour.
+- Response generation latency.
+- Memory consumption.
+
+### TTS Evaluation
+- Naturalness and intelligibility.
+- Pronunciation quality.
+- Time to first audio chunk.
+- Audio generation speed.
+- Streaming support.
+- Memory consumption.
+
+### End-to-End Voice Evaluation
+- Time from customer finishing speech to agent beginning its response.
+- Total response completion time.
+- Interruption detection and playback cancellation.
+- Recovery after speech recognition failures.
+- Behaviour when the customer changes topic.
+- Overall conversational quality.
+
+## 6. Benchmarking Method
+
+We will create a repeatable test dataset containing realistic e-commerce support requests.
+
+The dataset should include:
+- Simple order tracking questions.
+- Multiple orders in one conversation.
+- Similar order references.
+- Address changes.
+- Cancellation requests.
+- Missing delivery complaints.
+- Customer corrections.
+- Ambiguous speech.
+- Interruptions and topic changes.
+
+Each model will be evaluated against the same relevant test cases.
+
+Record:
+- Model and version.
+- Quantisation level.
+- Hardware configuration.
+- Test input.
+- Expected output.
+- Actual output.
+- Accuracy or correctness.
+- Processing time.
+- Peak memory consumption.
+- Observations and failure cases.
+
+## 7. Resource Management
+
+Because the development machine has 8 GB RAM:
+
+- Begin with small models.
+- Measure peak memory usage.
+- Investigate sequential model loading if simultaneous execution is too expensive.
+- Avoid unnecessary model duplication.
+- Measure CPU utilisation and inference time.
+- Do not sacrifice transactional correctness merely to improve latency.
+
+## 8. Decision Principles
+
+- No model will be selected solely because it is popular.
+- No cloud service requiring payment will be a core dependency.
+- Model quality must be evaluated on realistic customer support tasks.
+- Licensing must be checked before adoption.
+- The final selection must work within the available hardware constraints.
+- Components should remain replaceable.
+
+## 9. Current Status
+
+| Component | Current status |
+|---|---|
+| Voice architecture | Modular pipeline is the leading candidate |
+| STT | whisper.cpp candidates identified |
+| LLM | Quantised Qwen candidates identified |
+| TTS | Pocket TTS and Kokoro candidates identified |
+| Language | English first |
+| Inference | Local, zero-cost execution required |
+| Final model selection | Pending experiments |
+
+## 10. Open Questions
+
+- Which STT model provides sufficient accuracy within our memory budget?
+- Which quantised LLM can reliably perform tool selection and structured output?
+- Can Pocket TTS or Kokoro provide acceptable speech quality and latency?
+- Can the components operate together without exhausting available memory?
+- Does speech-to-speech offer a meaningful advantage over the modular pipeline?
+- What buffering and interruption strategy provides the best conversational experience?
