@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-
+from sqlalchemy.orm import sessionmaker
 from dotenv import load_dotenv
 from sqlalchemy import URL, create_engine, text
 
@@ -61,3 +61,15 @@ def test_connection():
     """Check whether the application can connect to PostgreSQL."""
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
+
+SessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False,
+)
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
