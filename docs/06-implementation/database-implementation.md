@@ -66,3 +66,51 @@ Next:
 - Implement Product.
 - Implement Order and Order Item.
 - Continue with shipment, return, refund and event models.
+
+## 5. Completed Database Models
+
+The initial database schema has been implemented using SQLAlchemy
+and PostgreSQL.
+
+### Tables created
+
+| Table | Purpose |
+|---|---|
+| customers | Customer account information |
+| addresses | Customer's saved addresses |
+| products | Product catalogue |
+| orders | Customer orders and delivery address snapshots |
+| order_items | Products and quantities in each order |
+| shipments | Shipment and carrier information |
+| shipment_items | Items assigned to shipments |
+| tracking_events | Shipment tracking history |
+| returns | Return requests |
+| return_items | Individual items in return requests |
+| refunds | Refund records |
+| order_events | Order activity and audit history |
+
+### Migration management
+
+All schema changes are managed through Alembic.
+
+- Migrations are generated using autogeneration.
+- Generated migration files are reviewed before application.
+- Migrations are applied using `alembic upgrade head`.
+- Previous migrations are retained rather than overwritten.
+- Alembic tracks the current migration revision in `alembic_version`.
+
+### Important data modelling decisions
+
+- BIGINT identity columns are used for primary keys.
+- Monetary values use NUMERIC(12, 2).
+- Timestamps use timezone-aware PostgreSQL columns.
+- Historical product and delivery address snapshots are preserved.
+- Shipment and return items support partial quantities.
+- Refunds belong to orders and may optionally reference a return.
+- Order events preserve an audit history.
+
+### Current status
+
+All 12 application tables have been created in the local PostgreSQL database.
+
+The database schema is ready for the next implementation phase, subject to further validation and refinement during application development.
