@@ -44,3 +44,4 @@ build/
 .idea/
 .DS_Store
 Thumbs.db
+/backend/voice/whisper/
