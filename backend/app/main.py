@@ -11,6 +11,7 @@ from app.api.routes.address_change import router as address_change_router
 from app.api.routes.returns import router as returns_router
 from app.api.routes.refunds import router as refunds_router
 from app.api.routes.delivery import router as delivery_router
+from app.api.routes.support_tickets import router as support_tickets_router
 app = FastAPI(
     title="E-commerce AI Support Agent",
     description="A voice-first AI agent for e-commerce post-purchase support.",
@@ -25,7 +26,7 @@ app.include_router(address_change_router)
 app.include_router(returns_router)
 app.include_router(refunds_router)
 app.include_router(delivery_router)
-
+app.include_router(support_tickets_router)
 @app.get("/")
 def root():
     return {
