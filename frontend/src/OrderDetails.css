@@ -1,0 +1,722 @@
+
+/* =========================================
+   ORDER DETAILS — MAIN LAYOUT
+========================================= */
+
+.order-detail-panel {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 24px;
+  border-top: 1px solid #eee9e1;
+  background: #fffefa;
+}
+
+.order-detail-content,
+.detail-section {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.order-detail-content {
+  gap: 25px;
+}
+
+.detail-section-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.detail-eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  color: #77736c;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.detail-section h3 {
+  margin: 0;
+  color: #343a35;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.detail-count {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #eeeaf7;
+  color: #5c5278;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* =========================================
+   ORDER ITEMS
+========================================= */
+
+.detail-items-list {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detail-item {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid #eeeae3;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.detail-item-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border-radius: 11px;
+  background: #eeebf7;
+  color: #71638f;
+  font-size: 19px;
+}
+
+.detail-item-info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.detail-item-info strong {
+  color: #343a35;
+  font-size: 14px;
+}
+
+.detail-item-info span,
+.detail-item-info small {
+  color: #77736c;
+  font-size: 12px;
+}
+
+.detail-item-price {
+  flex: 0 0 auto;
+  color: #343a35;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* =========================================
+   DELIVERY ADDRESS + PAYMENT
+========================================= */
+
+.detail-two-column {
+  display: grid;
+  box-sizing: border-box;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.detail-address,
+.detail-payment {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid #eae7df;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.detail-address h3,
+.detail-payment h3 {
+  margin: 0 0 20px;
+  font-size: 19px;
+}
+
+/* Delivery address */
+
+.detail-address > strong {
+  display: block;
+  margin-bottom: 8px;
+  color: #343a35;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.detail-address p {
+  margin: 0 0 16px;
+  color: #555c55;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.detail-address .detail-muted {
+  display: block;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #f0ede7;
+  color: #77736c;
+  font-size: 12px;
+  overflow-wrap: break-word;
+}
+
+/* Payment summary */
+
+.detail-payment .detail-meta-row {
+  display: grid;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid #f0ede7;
+}
+
+.detail-payment .detail-meta-row span {
+  display: block;
+  min-width: 0;
+  color: #77736c;
+  font-size: 13px;
+  line-height: 1.5;
+  writing-mode: horizontal-tb;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.detail-payment .detail-meta-row strong {
+  display: block;
+  min-width: 0;
+  color: #343a35;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: right;
+  writing-mode: horizontal-tb;
+  white-space: nowrap;
+}
+
+.detail-payment .detail-meta-row:last-child {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid #eae7df;
+  border-bottom: 0;
+}
+
+.detail-payment .detail-meta-row:last-child strong {
+  color: #62547f;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* =========================================
+   SHIPMENT INFORMATION
+========================================= */
+
+.detail-shipments {
+  gap: 14px;
+}
+
+.shipment-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e8e8dc;
+  border-radius: 13px;
+  background: #f8f8f1;
+}
+
+.shipment-card-top {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shipment-card-top > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.shipment-card-top strong {
+  color: #343a35;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.shipment-status {
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #e4eddf;
+  color: #496347;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.shipment-tracking,
+.shipment-estimate {
+  display: flex;
+  min-width: 0;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+  font-size: 12px;
+}
+
+.shipment-tracking span,
+.shipment-estimate span {
+  min-width: 0;
+  color: #77736c;
+}
+
+.shipment-tracking strong,
+.shipment-estimate strong {
+  min-width: 0;
+  color: #343a35;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.tracking-timeline {
+  margin-top: 23px;
+  padding-top: 18px;
+  border-top: 1px solid #e7e7dc;
+}
+
+.tracking-timeline h4 {
+  margin: 0 0 18px;
+  color: #343a35;
+  font-size: 13px;
+}
+
+.tracking-event {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  gap: 13px;
+  padding-bottom: 21px;
+}
+
+.tracking-event:not(:last-child)::before {
+  position: absolute;
+  top: 13px;
+  bottom: 0;
+  left: 5px;
+  width: 1px;
+  background: #d9ddcf;
+  content: "";
+}
+
+.tracking-event-dot {
+  position: relative;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  flex: 0 0 11px;
+  margin-top: 3px;
+  border: 2px solid #f8f8f1;
+  border-radius: 50%;
+  background: #84977a;
+  box-shadow: 0 0 0 1px #84977a;
+}
+
+.tracking-event-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tracking-event-info strong {
+  color: #343a35;
+  font-size: 13px;
+}
+
+.tracking-event-info p {
+  margin: 0;
+  color: #555c55;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.tracking-event-info span,
+.tracking-event-info small {
+  color: #77736c;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   HELP SECTION
+========================================= */
+
+.detail-help {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 12px;
+  background: #f2eff8;
+}
+
+.detail-help p {
+  margin: 0 0 10px;
+  color: #514b60;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   LOADING AND ERROR STATES
+========================================= */
+
+.detail-loading,
+.detail-error {
+  padding: 25px 10px;
+  text-align: center;
+}
+
+.detail-loading > span {
+  color: #8c7bb2;
+  font-size: 25px;
+}
+
+.detail-loading p,
+.detail-error p {
+  color: #555c55;
+  font-size: 13px;
+}
+
+.detail-error p {
+  margin-bottom: 10px;
+}
+
+/* =========================================
+   CANCELLATION
+========================================= */
+
+.cancellation-section {
+  padding: 22px;
+  border: 1px solid #eee3dc;
+  border-radius: 14px;
+  background: #fffaf7;
+}
+
+.cancellation-section h3 {
+  margin: 8px 0 14px;
+}
+
+.cancellation-confirmation {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 11px;
+  background: #fff0eb;
+}
+
+.cancellation-confirmation p {
+  margin: 0;
+  color: #654b43;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.cancellation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.cancel-confirm-button,
+.cancel-keep-button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cancel-confirm-button {
+  background: #b66b56;
+  color: #fff;
+}
+
+.cancel-keep-button {
+  background: #eee9e1;
+  color: #49453f;
+}
+
+.cancel-confirm-button:disabled,
+.cancel-keep-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.cancellation-info,
+.cancellation-error,
+.cancellation-success {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cancellation-info {
+  background: #f3f0f8;
+  color: #514b60;
+}
+
+.cancellation-error {
+  background: #fff0eb;
+  color: #914c3b;
+}
+
+.cancellation-success {
+  background: #edf4eb;
+  color: #466344;
+}
+
+/* =========================================
+   ADDRESS CHANGE
+========================================= */
+
+.address-change-section {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e7e2dc;
+  border-radius: 16px;
+  background: #fffdf9;
+}
+
+.address-change-section h3 {
+  margin: 8px 0;
+}
+
+.address-change-description {
+  margin: 8px 0 16px;
+  color: #77736c;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.address-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.address-form label {
+  display: grid;
+  gap: 7px;
+  color: #57534e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.address-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #ded8d0;
+  border-radius: 9px;
+  background: #fff;
+  color: #383630;
+  font: inherit;
+  font-size: 14px;
+}
+
+.address-form input:focus {
+  outline: 2px solid #a7b9a4;
+  outline-offset: 1px;
+}
+
+.address-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.address-review-button {
+  justify-self: start;
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 9px;
+  background: #eae5f3;
+  color: #51466d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.address-confirmation {
+  margin-top: 20px;
+  padding: 18px;
+  border-radius: 12px;
+  background: #f3f0f8;
+}
+
+.address-confirmation h4 {
+  margin: 0 0 12px;
+  color: #343a35;
+}
+
+.address-confirmation > strong {
+  color: #343a35;
+  font-size: 14px;
+}
+
+.address-confirmation p {
+  color: #555c55;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.address-change-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.address-confirm-button,
+.address-cancel-button {
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.address-confirm-button {
+  background: #758b72;
+  color: white;
+}
+
+.address-cancel-button {
+  background: #e8e4de;
+  color: #49453f;
+}
+
+.address-confirm-button:disabled,
+.address-cancel-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.address-change-info,
+.address-change-error,
+.address-change-success {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.address-change-info {
+  background: #f3f0f8;
+  color: #514b60;
+}
+
+.address-change-error {
+  background: #fff0eb;
+  color: #914c3b;
+}
+
+.address-change-success {
+  background: #edf4eb;
+  color: #466344;
+}
+
+.address-another-button {
+  margin-top: 12px;
+}
+
+/* =========================================
+   RESPONSIVE LAYOUT
+========================================= */
+
+@media (max-width: 700px) {
+  .order-detail-panel {
+    padding: 18px 14px;
+  }
+
+  .detail-two-column {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .detail-address,
+  .detail-payment {
+    padding: 20px;
+  }
+
+  .detail-item {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .detail-item-icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
+  .shipment-card {
+    padding: 15px;
+  }
+
+  .address-change-section {
+    padding: 18px;
+  }
+
+  .address-form-row {
+    grid-template-columns: 1fr;
+  }
+}
