@@ -1,80 +1,77 @@
-
 export interface Order {
-  id: number;
+  order_id: number;
   order_number: string;
   status: string;
-  total_amount: number;
-  currency: string;
-  created_at: string;
-  item_count: number;
+  order_date: string;
+  total_amount: string;
+  payment_status: string;
+  shipment_statuses: string[];
 }
 
 export interface OrderItem {
-  id: number;
+  order_item_id: number;
   product_id: number;
   product_name: string;
   sku: string;
   quantity: number;
-  unit_price: number;
-  line_total: number;
+  unit_price: string;
 }
 
 export interface TrackingEvent {
-  id: number;
+  event_id: number;
   status: string;
   description: string;
   location: string | null;
-  event_time: string;
+  occurred_at: string;
 }
 
 export interface ShipmentItem {
-  id: number;
   order_item_id: number;
   quantity: number;
 }
 
 export interface Shipment {
-  id: number;
+  shipment_id: number;
   carrier: string;
   tracking_number: string;
   status: string;
-  estimated_delivery: string | null;
-  actual_delivery: string | null;
+  estimated_delivery_at: string | null;
+  actual_delivery_at: string | null;
   items: ShipmentItem[];
   tracking_events: TrackingEvent[];
 }
 
 export interface OrderDetail {
-  id: number;
+  order_id: number;
+  customer_id: number;
   order_number: string;
   status: string;
-  total_amount: number;
-  currency: string;
-  created_at: string;
+  order_date: string;
+  total_amount: string;
+  payment_status: string;
+  delivery_recipient_name: string;
+  delivery_phone: string;
+  delivery_address_line1: string;
+  delivery_address_line2: string | null;
+  delivery_city: string;
+  delivery_state: string;
+  delivery_postal_code: string;
+  delivery_country: string;
   items: OrderItem[];
-  delivery_address: {
-    recipient_name: string;
-    phone: string;
-    address_line1: string;
-    address_line2: string | null;
-    city: string;
-    state: string;
-    postal_code: string;
-    country: string;
-  };
-  payment_method: string;
   shipments: Shipment[];
 }
 
 export interface CancellationEligibility {
   order_number: string;
+  order_status: string;
   eligible: boolean;
   reason: string;
 }
 
 export interface CancelOrderResponse {
   order_number: string;
-  status: string;
+  previous_status: string;
+  current_status: string;
   message: string;
 }
 

@@ -1,0 +1,163 @@
+.voice-assistant {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.assistant-orb {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 30%,
+    #f3e9ff,
+    #c8b5e3,
+    #9d88c1
+  );
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  color: white;
+  box-shadow: 0 8px 30px #b7a3d44d;
+}
+
+.assistant-orb.thinking,
+.assistant-orb.synthesizing {
+  animation: kindred-pulse 1.8s infinite ease-in-out;
+}
+
+.assistant-orb.speaking {
+  animation: kindred-pulse 0.8s infinite ease-in-out;
+}
+
+@keyframes kindred-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.09);
+  }
+}
+
+.assistant-status {
+  font-size: 13px;
+  color: #776887;
+  margin: 0;
+}
+
+.assistant-messages {
+  width: 100%;
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+.assistant-greeting,
+.assistant-message {
+  padding: 14px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.assistant-greeting,
+.assistant-message.assistant {
+  background: #eeebf5;
+  color: #493e59;
+  align-self: flex-start;
+}
+
+.assistant-message.user {
+  background: #e5eee1;
+  color: #40543e;
+  align-self: flex-end;
+  max-width: 85%;
+}
+
+.assistant-message span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.assistant-message p {
+  margin: 5px 0 0;
+  white-space: pre-wrap;
+}
+
+.assistant-input {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.assistant-input input {
+  min-width: 0;
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #ddd5e6;
+  border-radius: 12px;
+  background: #fffdfa;
+  color: #493e59;
+  font: inherit;
+}
+
+.assistant-input button {
+  border: none;
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: #8873a5;
+  color: white;
+  cursor: pointer;
+}
+
+.assistant-input button:disabled,
+.assistant-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.assistant-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.assistant-actions button {
+  border: none;
+  background: transparent;
+  color: #776887;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.assistant-error {
+  font-size: 13px;
+  color: #ad4e4e;
+}
+
+.assistant-confirmation-note {
+  font-size: 12px;
+  color: #776887;
+}
+
+.voice-modal {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-orb {
+    animation: none !important;
+  }
+}

@@ -4,6 +4,7 @@ import "./App.css";
 import "./OrderDetails.css";
 import ReturnRequestPanel from "./ReturnRequestPanel";
 import SupportTickets from "./SupportTickets";
+import VoiceAssistant from "./VoiceAssistant";
 import {
   getCustomerOrders,
   getOrderDetails,
@@ -29,7 +30,7 @@ type OrderStatus =
 type OrderFilter = "All" | "In progress" | "Delivered" | "Cancelled";
 type AddressForm = Omit<AddressChangeRequest, "confirmed">;
 
-const CUSTOMER_ID = 2;
+const CUSTOMER_ID = 4;
 
 const navigation: Page[] = ["Home", "My orders", "Conversations"];
 
@@ -290,9 +291,9 @@ function App() {
     try {
       const result = await cancelOrder(
         CUSTOMER_ID,
-        order.order_number
+        order.order_number,
+        { confirmed: true }
       );
-
       setOrderDetails((previous) => ({
         ...previous,
         [orderId]: {
@@ -646,7 +647,6 @@ function App() {
           </div>
         </section>
 
-        {/* Return-request panel. Only shown for delivered orders. */}
         <ReturnRequestPanel
           customerId={CUSTOMER_ID}
           orderNumber={details.order_number}
@@ -695,7 +695,6 @@ function App() {
           </section>
         </div>
 
-        {/* Address-change controls. */}
         {addressCanBeChanged && (
           <section className="address-change-section">
             <span className="detail-eyebrow">DELIVERY OPTIONS</span>
@@ -1027,7 +1026,6 @@ function App() {
           )}
         </section>
 
-        {/* Cancellation controls are available for processing orders. */}
         {details.status === "processing" && (
           <section className="cancellation-section">
             <span className="detail-eyebrow">ORDER OPTIONS</span>
@@ -1217,7 +1215,9 @@ function App() {
                 </p>
                 <button
                   className="voice-button"
-                  onClick={() => setIsVoicePanelOpen(true)}
+                  onClick={() => {
+                    setIsVoicePanelOpen(true);
+                  }}
                 >
                   <span className="mic-symbol">🎙</span>
                   Talk to Kindred
@@ -1472,37 +1472,39 @@ function App() {
         )}
 
         {activeNav === "Conversations" && (
-  <section className="conversations-page">
-    <div className="voice-card conversation-voice-card">
-      <div className="voice-card-top">
-        <span className="small-tag">TALK TO KINDRED</span>
-        <span className="voice-sparkle">✳</span>
-      </div>
+          <section className="conversations-page">
+            <div className="voice-card conversation-voice-card">
+              <div className="voice-card-top">
+                <span className="small-tag">TALK TO KINDRED</span>
+                <span className="voice-sparkle">✳</span>
+              </div>
 
-      <h2>Prefer talking?</h2>
-      <p>
-        Tell us what you need in your own words. Ask about orders,
-        deliveries, returns, or anything else.
-      </p>
+              <h2>Prefer talking?</h2>
+              <p>
+                Tell us what you need in your own words. Ask about orders,
+                deliveries, returns, or anything else.
+              </p>
 
-      <button
-        className="voice-button"
-        onClick={() => setIsVoicePanelOpen(true)}
-      >
-        <span className="mic-symbol">🎙</span>
-        Talk to Kindred
-        <span className="button-arrow">↗</span>
-      </button>
+              <button
+                className="voice-button"
+                onClick={() => {
+                  setIsVoicePanelOpen(true);
+                }}
+              >
+                <span className="mic-symbol">🎙</span>
+                Talk to Kindred
+                <span className="button-arrow">↗</span>
+              </button>
 
-      <div className="voice-card-footer">
-        <span className="online-dot" />
-        Here when you need us
-      </div>
-    </div>
+              <div className="voice-card-footer">
+                <span className="online-dot" />
+                Here when you need us
+              </div>
+            </div>
 
-    <SupportTickets customerId={CUSTOMER_ID} />
-  </section>
-)}
+            <SupportTickets customerId={CUSTOMER_ID} />
+          </section>
+        )}
 
         {isVoicePanelOpen && (
           <div
@@ -1532,21 +1534,23 @@ function App() {
                 Ask me about an order, a delivery, a return, or anything else
                 you need help with.
               </p>
-
-              <div className="voice-modal-mic">
-                <span>🎙</span>
-              </div>
-
-              <span className="voice-connection-status">
-                <span className="online-dot" />
-                Voice is getting ready
-              </span>
+              <VoiceAssistant
+                customerId={CUSTOMER_ID}
+                onOrderUpdated={() => {
+                  setOrderDetails({});
+                  setExpandedOrder(null);
+                  setCancellationEligibility({});
+                  setAddressEligibility({});
+                  setCancellationMessages({});
+                  setAddressMessages({});
+                  setAddressCompleted({});
+                  void loadOrders();
+                }}
+              />
 
               <p className="voice-modal-note">
-                We're connecting the microphone and voice assistant.
-                You'll be able to speak naturally and hear responses here.
+                Powered by local speech recognition, AI and voice synthesis.
               </p>
-
               <button
                 className="voice-modal-secondary"
                 onClick={() => {
