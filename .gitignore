@@ -45,3 +45,10 @@ build/
 .DS_Store
 Thumbs.db
 /backend/voice/whisper/
+*.wav
+*.onnx
+*.bin
+.env
+node_modules/
+.venv/
+dist/
