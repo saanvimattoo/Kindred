@@ -213,11 +213,11 @@ async def process_message(
 
             order_number = extracted.order_number
 
+            # Keep talking about the same order unless the customer
+            # names a different one. Actions still ask for an explicit
+            # yes, and the confirmation message always names the order.
             if (
                 order_number is None
-                and extracted.intent in (
-                    READ_ONLY_INTENTS | {Intent.SUPPORT_TICKET}
-                )
                 and extracted.intent != Intent.ORDER_HISTORY
                 and state.stage != ConversationStage.DISCARDED
             ):

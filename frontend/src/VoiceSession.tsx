@@ -5,186 +5,271 @@ import {
   sendConversationMessage,
   synthesizeSpeech,
 } from "./api/voice";
+import "./VoiceSession.css";
 
-const CUSTOMER_ID = 4;
-
-type VoiceStatus =
-  | "inactive"
-  | "initializing"
-  | "listening"
-  | "user-speaking"
-  | "transcribing"
-  | "thinking"
-  | "synthesizing"
-  | "assistant-speaking"
-  | "error";
-
-interface Message {
+export interface Turn {
   role: "user" | "assistant";
   content: string;
 }
 
-export default function VoiceSession() {
+interface VoiceSessionProps {
+  customerId: number;
+  getConversationId: () => string | null;
+  setConversationId: (id: string) => void;
+  onTurn: (turn: Turn) => void;
+  onOrderUpdated?: () => void;
+}
+
+type Status =
+  | "idle"
+  | "connecting"
+  | "listening"
+  | "hearing"
+  | "thinking"
+  | "speaking"
+  | "muted"
+  | "error";
+
+const LABELS: Record<Status, string> = {
+  idle: "Tap to start talking",
+  connecting: "Connecting...",
+  listening: "Listening",
+  hearing: "Listening",
+  thinking: "Thinking...",
+  speaking: "Speaking",
+  muted: "Microphone muted",
+  error: "Something went wrong",
+};
+
+const ACTION_INTENTS = [
+  "cancel_order",
+  "change_address",
+  "return_order",
+  "support_ticket",
+];
+
+interface QueuedUtterance {
+  audio: Float32Array;
+  gen: number;
+}
+
+// Make a reply sound natural when read aloud.
+function cleanForSpeech(text: string) {
+  return text
+    .replace(/[*#`_]/g, "")
+    .replace(/\b(order\s+)?[A-Z0-9]+-ORD-0*(\d+)\b/gi, "order $2")
+    .replace(/\(s\)/g, "s")
+    .replace(/:\s*\n/g, ". ")
+    .replace(/\n+/g, ". ")
+    .replace(/\.\s*\./g, ".")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Split into sentences so the first one can start playing sooner.
+function splitSentences(text: string) {
+  const parts = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [text];
+  const merged: string[] = [];
+
+  for (const part of parts) {
+    const piece = part.trim();
+    if (!piece) continue;
+
+    if (merged.length && merged[merged.length - 1].length < 25) {
+      merged[merged.length - 1] += " " + piece;
+    } else {
+      merged.push(piece);
+    }
+  }
+
+  return merged;
+}
+
+export default function VoiceSession({
+  customerId,
+  getConversationId,
+  setConversationId,
+  onTurn,
+  onOrderUpdated,
+}: VoiceSessionProps) {
   const vadRef = useRef<MicVAD | null>(null);
   const activeRef = useRef(false);
-  const busyRef = useRef(false);
-  const sessionRef = useRef(0);
-  const conversationIdRef = useRef<string | null>(null);
+  const mutedRef = useRef(false);
+
+  // Bumped every time the user starts speaking or the session ends.
+  // Anything started under an older number is stale and gets dropped.
+  const genRef = useRef(0);
+
+  const queueRef = useRef<QueuedUtterance[]>([]);
+  const runningRef = useRef(false);
+  const heldPromptRef = useRef<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
+  const urlRef = useRef<string | null>(null);
+  const finishPlayRef = useRef<(() => void) | null>(null);
 
-  const [status, setStatus] =
-    useState<VoiceStatus>("inactive");
-
+  const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [caption, setCaption] = useState("");
+  const [muted, setMuted] = useState(false);
 
-  function isActive(session: number) {
-    return (
-      activeRef.current &&
-      session === sessionRef.current
-    );
+  function setIdleStatus() {
+    if (!activeRef.current) return;
+    setStatus(mutedRef.current ? "muted" : "listening");
   }
 
-  function stopPlayback() {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
+  function stopSpeaking() {
+    genRef.current++;
+
+    audioRef.current?.pause();
+    audioRef.current = null;
+
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current);
+      urlRef.current = null;
     }
 
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
+    finishPlayRef.current?.();
+    finishPlayRef.current = null;
   }
 
-  async function resumeListening(session: number) {
-    if (!isActive(session)) return;
-
-    try {
-      await vadRef.current?.start();
-
-      if (isActive(session)) {
-        busyRef.current = false;
-        setStatus("listening");
-      }
-    } catch {
-      if (isActive(session)) {
-        busyRef.current = false;
-        setError("Unable to resume microphone.");
-        setStatus("error");
-      }
-    }
-  }
-
-  async function processAudio(
-    audio: Float32Array,
-    session: number
-  ) {
-    if (!isActive(session) || busyRef.current) return;
-
-    busyRef.current = true;
-    setError("");
-    setStatus("transcribing");
-
-    try {
-      await vadRef.current?.pause();
-
-      if (!isActive(session)) return;
-
-      const wav = utils.encodeWAV(audio);
-
-      const blob = new Blob([wav], {
-        type: "audio/wav",
-      });
-
-      const transcription = await transcribeAudio(blob);
-
-      if (!isActive(session)) return;
-
-      const text = transcription.text.trim();
-
-      if (!text) {
-        await resumeListening(session);
-        return;
-      }
-
-      setMessages((previous) => [
-        ...previous,
-        { role: "user", content: text },
-      ]);
-
-      setStatus("thinking");
-
-      const result = await sendConversationMessage(
-        CUSTOMER_ID,
-        text,
-        conversationIdRef.current
-      );
-
-      if (!isActive(session)) return;
-
-      conversationIdRef.current =
-        result.conversation_id;
-
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: result.reply,
-        },
-      ]);
-
-      setStatus("synthesizing");
-
-      const speechText = result.reply
-        .replace(/[*#`]/g, "")
-        .replace(/\n+/g, ". ");
-
-      const audioBlob = await synthesizeSpeech(
-        speechText
-      );
-
-      if (!isActive(session)) return;
-
-      stopPlayback();
-
-      const url = URL.createObjectURL(audioBlob);
-      audioUrlRef.current = url;
-
+  function playBlob(blob: Blob) {
+    return new Promise<void>((resolve) => {
+      const url = URL.createObjectURL(blob);
       const player = new Audio(url);
+
+      urlRef.current = url;
       audioRef.current = player;
 
-      player.onended = () => {
-        if (!isActive(session)) return;
+      const finish = () => {
+        if (audioRef.current === player) audioRef.current = null;
 
-        stopPlayback();
-        void resumeListening(session);
+        if (urlRef.current === url) {
+          URL.revokeObjectURL(url);
+          urlRef.current = null;
+        }
+
+        finishPlayRef.current = null;
+        resolve();
       };
 
-      player.onerror = () => {
-        if (!isActive(session)) return;
+      finishPlayRef.current = finish;
+      player.onended = finish;
+      player.onerror = finish;
+      player.play().catch(finish);
+    });
+  }
 
-        setError("Unable to play voice response.");
-        stopPlayback();
-        void resumeListening(session);
-      };
+  async function speak(reply: string, gen: number) {
+    const sentences = splitSentences(cleanForSpeech(reply));
+    if (!sentences.length) return;
 
-      setStatus("assistant-speaking");
+    let next: Promise<Blob> | null = synthesizeSpeech(sentences[0]);
+    next.catch(() => undefined);
 
-      await player.play();
-    } catch (err) {
-      if (!isActive(session)) return;
+    for (let i = 0; i < sentences.length; i++) {
+      const blob = await (next as Promise<Blob>);
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
-      );
+      if (gen !== genRef.current || !activeRef.current) return;
 
-      stopPlayback();
-      await resumeListening(session);
+      // Start preparing the next sentence while this one plays.
+      next =
+        i + 1 < sentences.length
+          ? synthesizeSpeech(sentences[i + 1])
+          : null;
+      next?.catch(() => undefined);
+
+      setStatus("speaking");
+      await playBlob(blob);
+
+      if (gen !== genRef.current || !activeRef.current) return;
+    }
+  }
+
+  async function handleUtterance(item: QueuedUtterance) {
+    setStatus("thinking");
+
+    const wav = utils.encodeWAV(item.audio);
+    const blob = new Blob([wav], { type: "audio/wav" });
+
+    const { text: rawText } = await transcribeAudio(blob);
+    const text = rawText.trim();
+
+    if (!text || !activeRef.current) return;
+
+    setCaption(text);
+    onTurn({ role: "user", content: text });
+
+    const result = await sendConversationMessage(
+      customerId,
+      text,
+      getConversationId()
+    );
+
+    setConversationId(result.conversation_id);
+    onTurn({ role: "assistant", content: result.reply });
+
+    if (
+      result.stage === "completed" &&
+      ACTION_INTENTS.includes(result.intent)
+    ) {
+      onOrderUpdated?.();
+    }
+
+    if (!activeRef.current) return;
+
+    // The user spoke again while this was being worked out: don't talk
+    // over them. But never lose a confirmation question they haven't heard.
+    if (item.gen !== genRef.current) {
+      if (result.stage === "awaiting_confirmation") {
+        heldPromptRef.current = result.reply;
+      }
+      return;
+    }
+
+    heldPromptRef.current = null;
+    await speak(result.reply, item.gen);
+  }
+
+  async function processQueue() {
+    if (runningRef.current) return;
+    runningRef.current = true;
+
+    try {
+      while (queueRef.current.length && activeRef.current) {
+        const item = queueRef.current.shift()!;
+
+        try {
+          await handleUtterance(item);
+        } catch (err) {
+          if (!activeRef.current) break;
+
+          setError(
+            err instanceof Error
+              ? err.message
+              : "I couldn't process that. Please try again."
+          );
+        }
+      }
+
+      // Nothing newer is waiting: repeat any confirmation they missed.
+      if (
+        activeRef.current &&
+        !queueRef.current.length &&
+        heldPromptRef.current
+      ) {
+        const prompt = heldPromptRef.current;
+        heldPromptRef.current = null;
+
+        try {
+          await speak(prompt, genRef.current);
+        } catch {
+          // Ignore: the text is already in the transcript.
+        }
+      }
+    } finally {
+      runningRef.current = false;
+      setIdleStatus();
     }
   }
 
@@ -192,15 +277,21 @@ export default function VoiceSession() {
     if (activeRef.current) return;
 
     activeRef.current = true;
-    busyRef.current = false;
-
-    const session = ++sessionRef.current;
-
-    conversationIdRef.current = null;
-
-    setMessages([]);
+    mutedRef.current = false;
+    setMuted(false);
     setError("");
-    setStatus("initializing");
+    setCaption("");
+    setStatus("connecting");
+
+    const getStream = () =>
+      navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
 
     try {
       const vad = await MicVAD.new({
@@ -208,57 +299,52 @@ export default function VoiceSession() {
         onnxWASMBasePath: "/vad/",
         model: "v5",
 
-        onSpeechStart: () => {
-          if (
-            isActive(session) &&
-            !busyRef.current
-          ) {
-            setStatus("user-speaking");
-          }
+        positiveSpeechThreshold: 0.5,
+        negativeSpeechThreshold: 0.35,
+        redemptionMs: 800,
+        minSpeechMs: 300,
+
+        getStream,
+        pauseStream: async (stream) => {
+          stream.getTracks().forEach((track) => track.stop());
+        },
+        resumeStream: async () => getStream(),
+
+        onSpeechRealStart: () => {
+          if (!activeRef.current) return;
+
+          // Barge-in: cut Kindred off the moment the user speaks.
+          stopSpeaking();
+          setStatus("hearing");
         },
 
         onSpeechEnd: (audio) => {
-          void processAudio(audio, session);
+          if (!activeRef.current) return;
+
+          queueRef.current.push({ audio, gen: genRef.current });
+          void processQueue();
         },
 
         onVADMisfire: () => {
-          if (
-            isActive(session) &&
-            !busyRef.current
-          ) {
-            setStatus("listening");
-          }
+          if (activeRef.current && !runningRef.current) setIdleStatus();
         },
       });
 
-      if (!isActive(session)) {
+      if (!activeRef.current) {
         await vad.destroy();
         return;
       }
 
       vadRef.current = vad;
-
       await vad.start();
-
-      if (isActive(session)) {
-        setStatus("listening");
-      }
+      setStatus("listening");
     } catch (err) {
-      if (!isActive(session)) return;
-
       activeRef.current = false;
-
-      const vad = vadRef.current;
-      vadRef.current = null;
-
-      if (vad) {
-        await vad.destroy().catch(console.error);
-      }
 
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to start voice session."
+          : "Unable to start the microphone."
       );
 
       setStatus("error");
@@ -266,114 +352,108 @@ export default function VoiceSession() {
   }
 
   async function endSession() {
-    sessionRef.current++;
     activeRef.current = false;
-    busyRef.current = false;
+    stopSpeaking();
 
-    stopPlayback();
+    queueRef.current = [];
+    heldPromptRef.current = null;
 
     const vad = vadRef.current;
     vadRef.current = null;
 
-    if (vad) {
-      await vad.destroy().catch(console.error);
-    }
+    if (vad) await vad.destroy().catch(console.error);
 
-    setStatus("inactive");
+    setCaption("");
+    setMuted(false);
+    setStatus("idle");
+  }
+
+  async function toggleMute() {
+    const vad = vadRef.current;
+    if (!vad) return;
+
+    if (mutedRef.current) {
+      mutedRef.current = false;
+      setMuted(false);
+      await vad.start();
+      if (!runningRef.current) setStatus("listening");
+    } else {
+      mutedRef.current = true;
+      setMuted(true);
+      await vad.pause();
+      if (!runningRef.current) setStatus("muted");
+    }
   }
 
   useEffect(() => {
     return () => {
-      sessionRef.current++;
       activeRef.current = false;
+      genRef.current++;
 
       audioRef.current?.pause();
 
-      if (audioUrlRef.current) {
-        URL.revokeObjectURL(audioUrlRef.current);
-      }
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
 
-      if (vadRef.current) {
-        void vadRef.current.destroy().catch(console.error);
-        vadRef.current = null;
-      }
+      const vad = vadRef.current;
+      vadRef.current = null;
+
+      if (vad) void vad.destroy().catch(console.error);
     };
   }, []);
 
-  const labels: Record<VoiceStatus, string> = {
-    inactive: "Ready to connect",
-    initializing: "Connecting...",
-    listening: "Listening...",
-    "user-speaking": "You're speaking...",
-    transcribing: "Understanding your speech...",
-    thinking: "Kindred is thinking...",
-    synthesizing: "Preparing voice response...",
-    "assistant-speaking": "Kindred is speaking...",
-    error: "Connection failed",
-  };
-
-  const colors: Record<VoiceStatus, string> = {
-    inactive: "#b5a0d6",
-    initializing: "#b5a0d6",
-    listening: "#b5a0d6",
-    "user-speaking": "#91b58a",
-    transcribing: "#e5ba78",
-    thinking: "#e5ba78",
-    synthesizing: "#e5ba78",
-    "assistant-speaking": "#8c9edb",
-    error: "#d99090",
-  };
+  const live = status !== "idle" && status !== "error";
 
   return (
-    <div style={{ padding: "40px", textAlign: "center" }}>
-      <h1>Kindred Voice</h1>
+    <div className="voice-session">
+      <div className={`voice-orb ${status}`} aria-hidden="true">
+        <span className="voice-orb-core" />
+      </div>
 
-      <div
-        style={{
-          width: "160px",
-          height: "160px",
-          margin: "40px auto",
-          borderRadius: "50%",
-          background: colors[status],
-          boxShadow: `0 0 50px ${colors[status]}66`,
-          transition: "background 0.3s",
-        }}
-      />
+      <p className="voice-state" aria-live="polite">
+        {LABELS[status]}
+      </p>
 
-      <h2>{labels[status]}</h2>
+      <p className="voice-hint">
+        {live
+          ? "Just talk. You can interrupt me any time."
+          : "Ask about an order, a delivery, a return or anything else."}
+      </p>
 
-      {!activeRef.current ? (
-        <button onClick={() => void startSession()}>
-          Start voice session
-        </button>
-      ) : (
-        <button onClick={() => void endSession()}>
-          End voice session
-        </button>
+      {caption && live && (
+        <p className="voice-caption">“{caption}”</p>
       )}
 
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p className="voice-error" role="alert">
+          {error}
+        </p>
+      )}
 
-      <div
-        style={{
-          margin: "40px auto",
-          maxWidth: "600px",
-          textAlign: "left",
-        }}
-      >
-        <h3>Conversation debug log</h3>
+      <div className="voice-controls">
+        {!live ? (
+          <button
+            className="voice-btn primary"
+            onClick={() => void startSession()}
+          >
+            🎙 Start talking
+          </button>
+        ) : (
+          <>
+            <button
+              className="voice-btn"
+              onClick={() => void toggleMute()}
+            >
+              {muted ? "Unmute" : "Mute"}
+            </button>
 
-        {messages.map((message, index) => (
-          <p key={index}>
-            <strong>
-              {message.role === "user"
-                ? "You"
-                : "Kindred"}
-              :
-            </strong>{" "}
-            {message.content}
-          </p>
-        ))}
+            <button
+              className="voice-btn danger"
+              onClick={() => void endSession()}
+            >
+              End
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

@@ -204,12 +204,19 @@ def extract_intent(message):
     if re.search(r"\b(return|send back)\b", text):
         return Intent.RETURN_ORDER
 
-    if any(term in text for term in (
-        "what's in", "what is in", "whats in",
-        "what did i order", "what i ordered",
-        "items in", "did i pay", "how much",
-        "order total", "payment status",
-    )):
+    if (
+        "deliver" not in text
+        and "ship" not in text
+        and any(term in text for term in (
+            "what's in", "what is in", "whats in",
+            "what did i order", "what i ordered",
+            "items in", "did i pay", "how much",
+            "order total", "payment status",
+            "details", "tell me about",
+            "about my order", "about order",
+            "information about",
+        ))
+    ):
         return Intent.ORDER_DETAILS
 
     if any(term in text for term in (

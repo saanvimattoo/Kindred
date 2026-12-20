@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -108,6 +109,55 @@ def show_order_history(customer_id, db):
     return "\n".join(lines)
 
 
+def spoken_money(value):
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return f"{value} rupees"
+
+    if amount == amount.to_integral():
+        return f"{amount:,.0f} rupees"
+
+    return f"{amount:,.2f} rupees"
+
+
+def describe_shipments(order_status, shipments):
+    if order_status == "cancelled":
+        return "Since it was cancelled, it won't be shipped."
+
+    if not shipments:
+        return "It hasn't shipped yet."
+
+    parts = []
+
+    for shipment in shipments:
+        status = readable_status(
+            get_field(shipment, "status") or "unknown"
+        ).lower()
+        eta = get_field(shipment, "estimated_delivery_at")
+        actual = get_field(shipment, "actual_delivery_at")
+
+        if get_field(shipment, "status") == "delivered":
+            parts.append(f"delivered on {format_date(actual)}")
+        elif eta:
+            parts.append(
+                f"{status}, expected by {format_date(eta)}"
+            )
+        else:
+            parts.append(status)
+
+    if len(parts) == 1:
+        return f"It has one shipment, {parts[0]}."
+
+    ordinals = ["first", "second", "third", "fourth", "fifth"]
+    detail = "; ".join(
+        f"the {ordinals[i] if i < len(ordinals) else 'next'} is {part}"
+        for i, part in enumerate(parts)
+    )
+
+    return f"It's split into {len(parts)} shipments: {detail}."
+
+
 def show_order_details(customer_id, order_number, db):
     order = get_order(
         customer_id=customer_id,
@@ -117,33 +167,92 @@ def show_order_details(customer_id, order_number, db):
 
     items = get_field(order, "items") or []
     shipments = get_field(order, "shipments") or []
+    status = get_field(order, "status")
 
-    lines = [f"Order {order_number} has {len(items)} item(s):"]
+    lines = [
+        f"Order {order_number}, placed on "
+        f"{format_date(get_field(order, 'order_date'))}, "
+        f"is {readable_status(status).lower()}."
+    ]
 
-    for item in items:
+    item_texts = [
+        f"{get_field(item, 'quantity')} "
+        f"{get_field(item, 'product_name')} at "
+        f"{spoken_money(get_field(item, 'unit_price'))}"
+        for item in items
+    ]
+
+    if item_texts:
+        word = "item" if len(item_texts) == 1 else "items"
         lines.append(
-            f"{get_field(item, 'quantity')} of "
-            f"{get_field(item, 'product_name')}, "
-            f"{get_field(item, 'unit_price')} rupees each."
+            f"It has {len(item_texts)} {word}: "
+            + ", ".join(item_texts) + "."
         )
 
     lines.append(
-        f"The total is {get_field(order, 'total_amount')} rupees, "
+        f"The total is {spoken_money(get_field(order, 'total_amount'))}, "
         f"and payment is "
         f"{readable_status(get_field(order, 'payment_status')).lower()}."
     )
 
-    lines.append(
-        f"The order status is "
-        f"{readable_status(get_field(order, 'status')).lower()}."
+    address = ", ".join(
+        part
+        for part in (
+            get_field(order, "delivery_address_line1"),
+            get_field(order, "delivery_address_line2"),
+            get_field(order, "delivery_city"),
+            get_field(order, "delivery_state"),
+            get_field(order, "delivery_postal_code"),
+        )
+        if part
     )
 
-    if len(shipments) > 1:
+    recipient = get_field(order, "delivery_recipient_name")
+
+    if address:
         lines.append(
-            f"It's split across {len(shipments)} shipments."
+            f"It's going to {recipient}, {address}."
+            if recipient
+            else f"It's going to {address}."
         )
 
+    lines.append(describe_shipments(status, shipments))
+
     return "\n".join(lines)
+
+
+def explain_no_shipments(customer_id, order_number, db):
+    try:
+        order = get_order(
+            customer_id=customer_id,
+            order_number=order_number,
+            db=db,
+        )
+    except HTTPException:
+        return (
+            f"No shipment information is available yet "
+            f"for order {order_number}."
+        )
+
+    status = get_field(order, "status")
+
+    if status == "cancelled":
+        return (
+            f"Order {order_number} was cancelled, so it won't be "
+            f"shipped. I can check the refund status if you'd like."
+        )
+
+    if status in ("pending", "confirmed", "processing"):
+        return (
+            f"Order {order_number} hasn't shipped yet. It's "
+            f"{readable_status(status).lower()} and being prepared. "
+            f"Tracking will be available once it ships."
+        )
+
+    return (
+        f"No shipment information is available yet "
+        f"for order {order_number}."
+    )
 
 
 def show_tracking(customer_id, order_number, db, check_delay=False):
@@ -162,10 +271,7 @@ def show_tracking(customer_id, order_number, db, check_delay=False):
     shipments = result["shipments"]
 
     if not shipments:
-        return (
-            f"No shipment information is available yet "
-            f"for order {order_number}."
-        )
+        return explain_no_shipments(customer_id, order_number, db)
 
     lines = [f"Shipment information for order {order_number}:"]
 

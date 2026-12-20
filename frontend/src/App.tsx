@@ -1,10 +1,10 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import "./OrderDetails.css";
 import ReturnRequestPanel from "./ReturnRequestPanel";
-import SupportTickets from "./SupportTickets";
-import VoiceAssistant from "./VoiceAssistant";
+import SupportCenter, { type SupportTab } from "./SupportCenter";
+import type { Turn } from "./VoiceSession";
 import {
   getCustomerOrders,
   getOrderDetails,
@@ -97,7 +97,9 @@ function getOrderColor(status: OrderStatus): string {
 
 function App() {
   const [activeNav, setActiveNav] = useState<Page>("Home");
-  const [isVoicePanelOpen, setIsVoicePanelOpen] = useState(false);
+  const [supportTab, setSupportTab] = useState<SupportTab>("voice");
+  const [supportMessages, setSupportMessages] = useState<Turn[]>([]);
+  const supportConversationIdRef = useRef<string | null>(null);
 
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("All");
   const [expandedOrder, setExpandedOrder] = useState<number | null>(null);
@@ -1216,7 +1218,8 @@ function App() {
                 <button
                   className="voice-button"
                   onClick={() => {
-                    setIsVoicePanelOpen(true);
+                    setSupportTab("voice");
+                    setActiveNav("Conversations");
                   }}
                 >
                   <span className="mic-symbol">🎙</span>
@@ -1473,95 +1476,30 @@ function App() {
 
         {activeNav === "Conversations" && (
           <section className="conversations-page">
-            <div className="voice-card conversation-voice-card">
-              <div className="voice-card-top">
-                <span className="small-tag">TALK TO KINDRED</span>
-                <span className="voice-sparkle">✳</span>
-              </div>
-
-              <h2>Prefer talking?</h2>
-              <p>
-                Tell us what you need in your own words. Ask about orders,
-                deliveries, returns, or anything else.
-              </p>
-
-              <button
-                className="voice-button"
-                onClick={() => {
-                  setIsVoicePanelOpen(true);
-                }}
-              >
-                <span className="mic-symbol">🎙</span>
-                Talk to Kindred
-                <span className="button-arrow">↗</span>
-              </button>
-
-              <div className="voice-card-footer">
-                <span className="online-dot" />
-                Here when you need us
-              </div>
-            </div>
-
-            <SupportTickets customerId={CUSTOMER_ID} />
+            <SupportCenter
+              customerId={CUSTOMER_ID}
+              tab={supportTab}
+              onTabChange={setSupportTab}
+              messages={supportMessages}
+              onTurn={(turn) =>
+                setSupportMessages((previous) => [...previous, turn])
+              }
+              getConversationId={() => supportConversationIdRef.current}
+              setConversationId={(id) => {
+                supportConversationIdRef.current = id;
+              }}
+              onOrderUpdated={() => {
+                setOrderDetails({});
+                setExpandedOrder(null);
+                setCancellationEligibility({});
+                setAddressEligibility({});
+                setCancellationMessages({});
+                setAddressMessages({});
+                setAddressCompleted({});
+                void loadOrders();
+              }}
+            />
           </section>
-        )}
-
-        {isVoicePanelOpen && (
-          <div
-            className="voice-modal-backdrop"
-            onClick={() => setIsVoicePanelOpen(false)}
-          >
-            <section
-              className="voice-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="voice-modal-title"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <button
-                className="voice-modal-close"
-                onClick={() => setIsVoicePanelOpen(false)}
-                aria-label="Close voice assistant"
-              >
-                ×
-              </button>
-
-              <span className="voice-modal-decoration">✳</span>
-
-              <p className="eyebrow">YOUR KINDRED ASSISTANT</p>
-              <h2 id="voice-modal-title">I'm all ears.</h2>
-              <p className="voice-modal-description">
-                Ask me about an order, a delivery, a return, or anything else
-                you need help with.
-              </p>
-              <VoiceAssistant
-                customerId={CUSTOMER_ID}
-                onOrderUpdated={() => {
-                  setOrderDetails({});
-                  setExpandedOrder(null);
-                  setCancellationEligibility({});
-                  setAddressEligibility({});
-                  setCancellationMessages({});
-                  setAddressMessages({});
-                  setAddressCompleted({});
-                  void loadOrders();
-                }}
-              />
-
-              <p className="voice-modal-note">
-                Powered by local speech recognition, AI and voice synthesis.
-              </p>
-              <button
-                className="voice-modal-secondary"
-                onClick={() => {
-                  setIsVoicePanelOpen(false);
-                  setActiveNav("Conversations");
-                }}
-              >
-                Browse support tickets instead →
-              </button>
-            </section>
-          </div>
         )}
 
         <footer className="page-footer">

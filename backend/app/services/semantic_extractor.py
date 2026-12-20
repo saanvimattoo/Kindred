@@ -28,7 +28,7 @@ Return exactly one JSON object.
 Do not include markdown or explanations.
 
 Allowed intents:
-unknown, order_history, track_order, delivery_delay,
+unknown, order_history, order_details, track_order, delivery_delay,
 cancel_order, change_address, return_order, refund_status,
 delivery_information, support_ticket.
 
@@ -50,6 +50,22 @@ Rules:
   field, continue the current intent.
 - If the customer explicitly requests a different task,
   extract the new intent.
+
+Intent guide:
+- order_details: details of an order, what is in it, items, quantities,
+  prices, total, payment status. "details" or "tell me about my order"
+  always means order_details, never tracking.
+- track_order: where the package is now, carrier, tracking number.
+- delivery_delay: is it late, when will it arrive, why so slow.
+- order_history: list or summarize past orders.
+
+Examples:
+"give me the details of order 1" -> {"intent":"order_details"}
+"what's in my order?" -> {"intent":"order_details"}
+"did I already pay for it?" -> {"intent":"order_details"}
+"where is my package?" -> {"intent":"track_order"}
+"it's been a week, why isn't it here" -> {"intent":"delivery_delay"}
+"I want my money back for the broken mug" -> {"intent":"return_order","product_name":"mug","reason":"defective"}
 
 Return workflow:
 - Quantities must be positive integers.
@@ -197,7 +213,11 @@ def merge_extractions(
     result["item_index"] = deterministic.item_index
     result["order_number"] = deterministic.order_number
 
-    if deterministic.intent != Intent.UNKNOWN:
+    if deterministic.intent == Intent.ORDER_DETAILS:
+        result["intent"] = Intent.ORDER_DETAILS
+    elif semantic.intent != Intent.UNKNOWN:
+        result["intent"] = semantic.intent
+    else:
         result["intent"] = deterministic.intent
 
     if state is not None and state.stage in (
@@ -258,7 +278,11 @@ async def extract_semantically(message, state=None):
 
     try:
 
-        response = await generate_response(messages)
+        response = await generate_response(
+            messages,
+            response_format=ExtractedInformation.model_json_schema(),
+            max_tokens=150,
+        )
 
         semantic = parse_model_output(response)
 

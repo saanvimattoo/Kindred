@@ -1,3 +1,5 @@
+from starlette.concurrency import run_in_threadpool
+
 from app.services.llm import warm_up
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,7 +16,7 @@ from app.api.routes.returns import router as returns_router
 from app.api.routes.refunds import router as refunds_router
 from app.api.routes.delivery import router as delivery_router
 from app.api.routes.support_tickets import router as support_tickets_router
-from app.api.routes.voice import router as voice_router
+from app.api.routes.voice import router as voice_router, warm_voice
 from app.api.routes.conversations import router as conversations_router
 
 
@@ -55,6 +57,7 @@ app.include_router(conversations_router)
 @app.on_event("startup")
 async def startup():
     await warm_up()
+    await run_in_threadpool(warm_voice)
 @app.get("/")
 def root():
     return {
